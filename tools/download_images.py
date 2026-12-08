@@ -8,7 +8,8 @@
     (Mac・Linux では python3 download_images.py)
 
 - 保存先:このファイルと同じフォルダの1つ上にある source/ フォルダ
-  (source/773092/0001.jpg 〜 0070.jpg、source/773093/0001.jpg 〜 0051.jpg)
+  (source/773092/0001.jpg 〜 0070.jpg、source/773093/0001.jpg 〜 0051.jpg、
+   source/1885126/0006.jpg 〜 0010.jpg)
 - すでに取得済みのファイルは飛ばすので、途中で止まっても、もう一度実行すれば続きから取得する。
 - 国立国会図書館のサーバーに負担をかけないよう、1コマごとに2秒待つ。
 - 失敗したコマは3回まで取り直す。最後に、取得できなかったコマの一覧を表示する。
@@ -21,9 +22,13 @@ import time
 import urllib.request
 import urllib.error
 
+# 冊子の識別子: 取得するコマ番号の範囲(range は終わりの数を含まない)
 BOOKS = {
-    "773092": 70,  # 巻1〜3
-    "773093": 51,  # 巻4〜6・阿部家夢物語
+    "773092": range(1, 71),  # 巻1〜3(70コマ)
+    "773093": range(1, 52),  # 巻4〜6・阿部家夢物語(51コマ)
+    # 同じ明治30年校訂本の別の所蔵本(下巻)。773093 の6コマ目左ページ〜8コマ目右ページ
+    # (7コマ目は「欠 MISSING」の差し替え画像)の欠けを補うため、6〜10コマ目だけ取得する
+    "1885126": range(6, 11),
 }
 URL = "https://dl.ndl.go.jp/api/iiif/{pid}/R{frame:07d}/full/full/0/default.jpg"
 WAIT_SECONDS = 2
@@ -49,12 +54,12 @@ def fetch(url, path):
 
 def main():
     failed = []
-    total = sum(BOOKS.values())
+    total = sum(len(frames) for frames in BOOKS.values())
     done = 0
     for pid, frames in BOOKS.items():
         folder = os.path.join(dest_root, pid)
         os.makedirs(folder, exist_ok=True)
-        for frame in range(1, frames + 1):
+        for frame in frames:
             done += 1
             path = os.path.join(folder, f"{frame:04d}.jpg")
             if os.path.exists(path) and os.path.getsize(path) >= MIN_BYTES:
